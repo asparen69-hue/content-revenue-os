@@ -1,0 +1,8 @@
+{"id":"ember-why-you-cant-start","template":"scene-ember.html","voice":"kokoro:am_michael","speed":0.94,"bgm":"mystery_drone",
+"colors":["#0c1024","#1b2350","#ffb45e","#fdf3e1"],"footer":"Ember & Mind · AI voice","scenes":[
+{"art":"desk","say":"It's nine o'clock. The page is still empty. And you still can't start."},
+{"art":"escape","say":"It may not be laziness. Researchers describe procrastination as a way to escape a bad feeling, for a little while."},
+{"art":"weight","say":"Then the guilt arrives. And the task feels even heavier."},
+{"art":"forgive","say":"In one study, students who forgave themselves for putting off the first exam tended to procrastinate less before the next."},
+{"art":"plan","say":"So make the first step tiny, and decide it now. If I sit down, then I open the page and write one line."},
+{"art":"dawn","say":"One line. That is enough to begin."}]}

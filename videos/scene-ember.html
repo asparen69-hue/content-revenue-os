@@ -1,0 +1,132 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"></head><body><script type="module">
+// Painted night-room scenes with the character Ember. Everything is drawn in code.
+import { ExplainerStage } from "/core/runtime/stage.js";
+import { createRng } from "/core/runtime/motion.js";
+const spec = await (await fetch("spec.json")).json();
+const stage = new ExplainerStage({ id: spec.id, title: spec.id, duration: spec.duration, fps: 30, bg: "#0c1024", aspect: "9:16" });
+const W = 1080, H = 1920, F = 'Inter, "DejaVu Sans", sans-serif';
+const ease = (x) => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); };
+const make = () => Object.assign(document.createElement("canvas"), { width: W, height: H });
+function rr(c, x, y, w, h, r, f) { c.fillStyle = f; c.beginPath(); c.roundRect(x, y, w, h, r); c.fill(); }
+function ell(c, x, y, rx, ry, f, rot = 0) { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, rx, ry, rot, 0, 7); c.fill(); }
+function lin(c, y0, y1, a, b) { const g = c.createLinearGradient(0, y0, 0, y1); g.addColorStop(0, a); g.addColorStop(1, b); return g; }
+function glow(c, x, y, r, col, a) { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, col); g.addColorStop(1, "rgba(0,0,0,0)");
+  c.save(); c.globalAlpha = a; c.globalCompositeOperation = "lighter"; c.fillStyle = g; c.fillRect(x - r, y - r, 2 * r, 2 * r); c.restore(); }
+// soft brush dabs that take their colour from the picture: gives the flat shapes a painted surface
+function paint(cv, seed) {
+  const c = cv.getContext("2d"), rng = createRng(seed), d = c.getImageData(0, 0, W, H).data;
+  for (let i = 0; i < 22000; i++) {
+    const x = rng() * W | 0, y = rng() * H | 0, k = (y * W + x) * 4, j = (rng() - 0.5) * 26;
+    c.fillStyle = `rgba(${d[k] + j},${d[k + 1] + j},${d[k + 2] + j},0.34)`;
+    c.beginPath(); c.ellipse(x, y, 5 + rng() * 12, 2 + rng() * 3, -0.55 + rng() * 0.5, 0, 7); c.fill();
+  }
+}
+function room(c, o) {
+  c.fillStyle = lin(c, 0, 1300, o.wall[0], o.wall[1]); c.fillRect(0, 0, W, H);
+  // window with sky, moon or sun, city
+  c.save(); c.beginPath(); c.roundRect(110, 190, 520, 640, [260, 260, 16, 16]); c.clip();
+  c.fillStyle = lin(c, 190, 830, o.sky[0], o.sky[1]); c.fillRect(110, 190, 520, 640);
+  const rng = createRng("city");
+  if (o.stars) for (let i = 0; i < 90; i++) ell(c, 110 + rng() * 520, 190 + rng() * 380, 1.5 + rng() * 2, 1.5 + rng() * 2, "rgba(255,244,214,.8)");
+  glow(c, 470, o.sunY, 190, o.orb, 0.9); ell(c, 470, o.sunY, 52, 52, o.orb);
+  for (let x = 110; x < 630; x += 70) { const h = 110 + rng() * 210; rr(c, x, 830 - h, 64, h, 4, o.city);
+    for (let y = 830 - h + 18; y < 800; y += 34) for (let dx = 10; dx < 50; dx += 22) if (rng() > 0.62) rr(c, x + dx, y, 10, 16, 2, "#ffc877"); }
+  c.restore();
+  c.strokeStyle = o.frame; c.lineWidth = 26; c.beginPath(); c.roundRect(110, 190, 520, 640, [260, 260, 16, 16]); c.stroke();
+  c.lineWidth = 12; c.beginPath(); c.moveTo(370, 190); c.lineTo(370, 830); c.moveTo(110, 520); c.lineTo(630, 520); c.stroke();
+  rr(c, 80, 832, 580, 30, 8, o.frame);
+  // shelf, books, plant
+  rr(c, 700, 560, 320, 22, 6, "#3a2432");
+  let bx = 715; const cols = ["#7d3f4f", "#2f5d6b", "#a9703c", "#4b4478", "#8a5a44"];
+  for (let i = 0; i < 7; i++) { const w = 24 + rng() * 16, h = 100 + rng() * 80; rr(c, bx, 560 - h, w, h, 4, cols[i % 5]); rr(c, bx, 560 - h + 18, w, 6, 2, "rgba(255,220,160,.35)"); bx += w + 6; }
+  rr(c, 940, 505, 66, 55, 10, "#8c4a3a"); for (let i = 0; i < 11; i++) ell(c, 972 + Math.sin(i * 2) * 42, 490 - i * 7, 30, 12, i % 2 ? "#2e6650" : "#3d7d5e", i);
+  // desk
+  c.fillStyle = lin(c, 1090, 1500, "#6e4434", "#2a1718"); c.fillRect(0, 1090, W, H - 1090);
+  rr(c, 0, 1086, W, 16, 0, "#a5694a");
+  for (let i = 0; i < 26; i++) { c.strokeStyle = "rgba(30,12,10,.28)"; c.lineWidth = 2 + rng() * 4; const y = 1130 + rng() * 700; c.beginPath(); c.moveTo(rng() * 300, y); c.bezierCurveTo(400, y + 14, 700, y - 14, W - rng() * 300, y + 6); c.stroke(); }
+}
+function lamp(c) {
+  c.strokeStyle = "#26303f"; c.lineWidth = 20; c.lineCap = "round"; c.beginPath(); c.moveTo(930, 1090); c.lineTo(995, 920); c.lineTo(880, 790); c.stroke();
+  ell(c, 930, 1092, 70, 20, "#26303f");
+  c.save(); c.translate(860, 790); c.rotate(-0.5); c.fillStyle = "#c2603f"; c.beginPath(); c.moveTo(-95, 60); c.quadraticCurveTo(0, -105, 95, 60); c.closePath(); c.fill(); ell(c, 0, 60, 95, 18, "#ffe2a8"); c.restore();
+}
+function page(c, x, y, lines) {
+  c.save(); c.translate(x, y); c.rotate(-0.05);
+  rr(c, -190, -70, 380, 250, 10, "rgba(0,0,0,.35)"); rr(c, -200, -85, 380, 250, 10, "#f4e9d3");
+  c.strokeStyle = "rgba(70,90,130,.3)"; c.lineWidth = 3; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(-170, -40 + i * 42); c.lineTo(150, -40 + i * 42); c.stroke(); }
+  c.restore();
+}
+function mug(c, x, y) { c.strokeStyle = "#4d7f8c"; c.lineWidth = 16; c.beginPath(); c.arc(x + 52, y + 10, 32, -1.4, 1.4); c.stroke(); rr(c, x - 55, y - 45, 105, 115, [8, 8, 34, 34], "#5f9aa8"); ell(c, x - 2, y - 45, 52, 12, "#2b1a14"); }
+const NIGHT = { wall: ["#141a3a", "#3a2d55"], sky: ["#070b22", "#35487c"], orb: "#ffeec0", sunY: 320, city: "#0d1230", frame: "#4a3350", stars: true };
+const ART = { desk: NIGHT, escape: { ...NIGHT, wall: ["#0d1c36", "#1f3e5c"] }, weight: { ...NIGHT, wall: ["#0a0c1c", "#211a30"], stars: false },
+  forgive: { ...NIGHT, wall: ["#2a2148", "#7a4256"] }, plan: { ...NIGHT, wall: ["#33274c", "#8b5450"], sky: ["#232b62", "#a8667a"], sunY: 560 },
+  dawn: { wall: ["#6b5a8c", "#f0a172"], sky: ["#5c78b8", "#ffd39a"], orb: "#fff1c4", sunY: 610, city: "#4b4a76", frame: "#6b4658", stars: false } };
+const bg = {};
+for (const [k, o] of Object.entries(ART)) {
+  const cv = make(), c = cv.getContext("2d", { willReadFrequently: true });
+  room(c, o); lamp(c); if (k !== "plan") page(c, 700, 1230, 0); mug(c, 180, 1190); paint(cv, k); bg[k] = cv;
+}
+// Ember: a small flame with a face. mood: -1 worried, 0 neutral, 1 happy
+function ember(c, x, y, s, t, mood, look = 0) {
+  const fl = Math.sin(t * 7) * 0.05 + Math.sin(t * 11.3) * 0.03, bob = Math.sin(t * 2) * 8;
+  glow(c, x, y - 30 * s, 420 * s, "#ff8a3c", 0.55 + 0.1 * mood);
+  c.save(); c.translate(x, y + bob); c.scale(s, s);
+  ell(c, 0, 118 - bob, 110, 20, "rgba(0,0,0,.35)");
+  const body = (k, col, sway) => { c.fillStyle = col; c.beginPath(); c.moveTo(0, -190 * k * (1 + fl) - (mood < 0 ? -40 : 0));
+    c.bezierCurveTo(40 * k + sway, -130 * k, 130 * k, -50 * k, 118 * k, 30 * k); c.bezierCurveTo(108 * k, 130 * k, -108 * k, 130 * k, -118 * k, 30 * k);
+    c.bezierCurveTo(-130 * k, -60 * k, -30 * k + sway, -90 * k, 0, -190 * k * (1 + fl) - (mood < 0 ? -40 : 0)); c.fill(); };
+  body(1, "#f26b2c", Math.sin(t * 5) * 18); body(0.76, "#ff9d3b", Math.sin(t * 6) * 10); body(0.52, "#ffd879", 0);
+  const blink = (t % 3.4) < 0.12 ? 0.15 : 1;
+  for (const d of [-36, 36]) { ell(c, d + look * 10, 8, 15, 20 * blink, "#3a1a12"); ell(c, d + look * 10 + 5, 1, 5, 6 * blink, "#fff"); ell(c, d * 1.9, 42, 17, 9, "rgba(235,80,60,.45)");
+    if (mood < 0) { c.strokeStyle = "#3a1a12"; c.lineWidth = 6; c.beginPath(); c.moveTo(d - 18, -20 - (d < 0 ? 0 : 14)); c.lineTo(d + 18, -20 - (d < 0 ? 14 : 0)); c.stroke(); } }
+  c.strokeStyle = "#3a1a12"; c.lineWidth = 7; c.lineCap = "round"; c.beginPath(); c.moveTo(-18, 50); c.quadraticCurveTo(0, 50 + 22 * mood, 18, 50); c.stroke();
+  c.restore();
+}
+function clock(c, x, y, r) { ell(c, x, y, r + 12, r + 12, "#b7774d"); ell(c, x, y, r, r, "#f4e9d3"); c.strokeStyle = "#2b2038"; c.lineCap = "round";
+  for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; c.lineWidth = 4; c.beginPath(); c.moveTo(x + Math.sin(a) * r * .82, y - Math.cos(a) * r * .82); c.lineTo(x + Math.sin(a) * r * .93, y - Math.cos(a) * r * .93); c.stroke(); }
+  c.lineWidth = 10; c.beginPath(); c.moveTo(x, y); c.lineTo(x - r * .5, y); c.stroke(); c.lineWidth = 6; c.beginPath(); c.moveTo(x, y); c.lineTo(x, y - r * .72); c.stroke(); }
+function shade(y, a) { const c = stage.ctx, g = c.createLinearGradient(0, y - 220, 0, y + 260); g.addColorStop(0, "rgba(8,8,22,0)"); g.addColorStop(0.45, `rgba(8,8,22,${0.72 * a})`); g.addColorStop(1, "rgba(8,8,22,0)"); c.fillStyle = g; c.fillRect(0, y - 220, W, 480); }
+function text(s, x, y, size, color, weight = 700, alpha = 1) { stage.drawText(s, x, y, { size, color, weight, family: F, align: "center", baseline: "middle", alpha }); }
+stage.start((t) => {
+  const c = stage.ctx;
+  let i = spec.scenes.findIndex((s) => t < s.end); if (i < 0) i = spec.scenes.length - 1;
+  const s = spec.scenes[i], u = t - s.start, p = u / (s.end - s.start), k = s.art;
+  // camera: a different framing per scene
+  const CAM = { desk: [1.04, 1.16, 540, 930], escape: [1.3, 1.22, 620, 1000], weight: [1.18, 1.34, 520, 1090], forgive: [1.34, 1.2, 520, 1050], plan: [1.2, 1.3, 620, 1120], dawn: [1.3, 1.02, 540, 900] }[k];
+  const z = CAM[0] + (CAM[1] - CAM[0]) * ease(p), cx = CAM[2], cy = CAM[3];
+  c.save(); c.translate(W / 2, H * 0.48); c.scale(z, z); c.translate(-cx, -Math.min(cy, H - H * 0.52 / z));
+  c.drawImage(bg[k], 0, 0);
+  if (k !== "dawn") glow(c, 850, 880, 520, "#ffb45e", k === "weight" ? 0.12 : 0.34);
+  if (k === "desk") { clock(c, 700, 740, 72); ember(c, 400, 1090, 0.95, t, -0.35, 0.8); }
+  if (k === "escape") { ember(c, 400, 1090, 0.95, t, 0.5 * ease(p * 2), 0.9);
+    c.save(); c.translate(690, 1120); c.rotate(0.12); rr(c, -85, -150, 170, 300, 24, "#11131c"); rr(c, -72, -132, 144, 264, 12, "#7fc9ee");
+    for (let n = 0; n < 6; n++) { const yy = -120 + ((n * 58 - u * 90) % 290 + 290) % 290 - 20; if (yy < 80) rr(c, -60, yy, 120, 44, 8, ["#f4a259", "#5b8e7d", "#bc4b51", "#f4e285"][n % 4]); } c.restore();
+    glow(c, 690, 1120, 340, "#6fd0ff", 0.35); }
+  if (k === "weight") { const g = ease(p * 1.3);
+    for (let n = 0; n < 9; n++) { const x = 400 + Math.sin(n * 2.4 + t * .6) * 150, y = 650 + g * 190 + Math.cos(n * 1.7) * 45, q = c.createRadialGradient(x, y, 10, x, y, 120 + n * 6); q.addColorStop(0, "rgba(10,8,22,.85)"); q.addColorStop(1, "rgba(10,8,22,0)"); ell(c, x, y, 130 + n * 6, 120 + n * 6, q); }
+    ember(c, 400, 1110, 0.95 - 0.2 * g, t, -1); clock(c, 700, 740, 72);
+    for (let n = 0; n < 70; n++) { const x = (n * 137 + u * 60) % W, y = (n * 251 + u * 900) % 800; c.strokeStyle = "rgba(170,190,255,.25)"; c.lineWidth = 3; c.beginPath(); c.moveTo(x, y); c.lineTo(x - 6, y + 34); c.stroke(); } }
+  if (k === "forgive") { const g = ease(p * 1.5); glow(c, 430, 1060, 300 + 260 * g, "#ffb45e", 0.4 * g); ember(c, 430, 1090, 0.8 + 0.3 * g, t, -0.6 + 1.6 * g);
+    for (let n = 0; n < 36; n++) { const q = (u * 0.22 + n / 36) % 1; ell(c, 430 + Math.sin(n * 9 + t) * (90 + 220 * q), 1100 - q * 560, 6 * (1 - q) + 2, 6 * (1 - q) + 2, `rgba(255,210,130,${g * (1 - q)})`); } }
+  if (k === "plan") { ember(c, 330, 1085, 0.8, t, 0.6, 1);
+    c.save(); c.translate(700, 1210); c.rotate(-0.04); rr(c, -215, -200, 440, 430, 12, "rgba(0,0,0,.35)"); rr(c, -230, -220, 440, 430, 12, "#ffe9a8"); rr(c, -70, -245, 130, 46, 4, "rgba(214,120,90,.85)");
+    const L = [["IF", 0.12, "#b4512f", 60], ["I sit down,", 0.24, "#2b2038", 50], ["THEN", 0.42, "#b4512f", 60], ["I open the page", 0.55, "#2b2038", 46], ["and write one line.", 0.68, "#2b2038", 42]];
+    L.forEach((l, n) => { c.globalAlpha = ease((p - l[1]) * 9); c.fillStyle = l[2]; c.font = `800 ${l[3]}px ${F}`; c.textAlign = "center"; c.fillText(l[0], -10, -130 + n * 72); }); c.restore(); }
+  if (k === "dawn") { ember(c, 390, 1085, 1.0, t, 1, 0.7);
+    const g = ease(p * 1.6); c.strokeStyle = "#2b2038"; c.lineWidth = 8; c.lineCap = "round"; c.beginPath();
+    for (let n = 0; n <= 100 * g; n++) { const x = 540 + n * 3, y = 1175 - n * 0.15 + Math.sin(n * 0.7) * 9; n ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke();
+    glow(c, 370, 520, 800, "#ffd9a0", 0.35 * g); }
+  c.restore();
+  const v = c.createRadialGradient(W / 2, H * 0.45, 500, W / 2, H * 0.45, 1250); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.6)"); c.fillStyle = v; c.fillRect(0, 0, W, H);
+  if (i === 0) { const a = 1 - ease((u - 3.2) / 0.6); if (a > 0) { shade(250, a); text("Why you can't", W / 2, 210, 88, "#fdf3e1", 800, a); text("start", W / 2, 310, 100, "#ffb45e", 800, a); } }
+  if (i === spec.scenes.length - 1) { const a = ease((u - 0.8) / 0.6); if (a > 0) { shade(270, a); text("Write one line.", W / 2, 230, 92, "#fdf3e1", 800, a); text("Ember & Mind", W / 2, 330, 48, "#ffb45e", 800, a); } }
+  const cue = spec.captions.find((q) => t >= q.start && t < q.end);
+  if (cue) { c.font = `800 54px ${F}`; const lines = []; let line = "";
+    for (const w of cue.text.split(" ")) { const n = line ? line + " " + w : w; if (line && c.measureText(n).width > 880) { lines.push(line); line = w; } else line = n; }
+    lines.push(line); const bh = lines.length * 68 + 36, top = 1540 - bh / 2;
+    rr(c, 60, top, W - 120, bh, 24, "rgba(8,8,20,.72)");
+    lines.forEach((l, n) => text(l, W / 2, top + 52 + n * 68, 54, "#ffffff", 800)); }
+  text(spec.footer, W / 2, 1690, 30, "#fdf3e1", 500, 0.8);
+  const fade = Math.max(i ? 1 - u / 0.35 : 0, 0); if (fade > 0) { c.fillStyle = `rgba(8,8,20,${fade})`; c.fillRect(0, 0, W, H); }
+});
+</script></body></html>

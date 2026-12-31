@@ -15,18 +15,27 @@ spec = json.loads(pathlib.Path(a.spec).read_text(encoding="utf-8"))
 out = pathlib.Path(a.out).resolve() / spec["id"]; out.mkdir(parents=True, exist_ok=True)
 engine = pathlib.Path(a.engine).resolve()
 
-vdir = next(pathlib.Path(a.voices).resolve().glob(f"{spec['voice']}/vits-piper-*"))
-tts = PiperVoice.load(str(next(vdir.glob("*.onnx"))))
-# Older voices (e.g. kerstin) know the composed "ç" only; newer piper emits "c" + combining cedilla.
-if "\u00e7" in tts.config.phoneme_id_map and "\u0327" not in tts.config.phoneme_id_map:
-    raw = tts.phonemize
-    tts.phonemize = lambda text: [list(unicodedata.normalize("NFC", "".join(p))) for p in raw(text)]
+if spec["voice"].startswith("kokoro:"):  # English voices, e.g. "kokoro:am_michael"
+    from kokoro_onnx import Kokoro
+    kdir = pathlib.Path(a.voices).resolve() / "kokoro"
+    kokoro = Kokoro(str(kdir / "kokoro-v1.0.onnx"), str(kdir / "voices-v1.0.bin"))
+    def say(text):
+        wav, rate = kokoro.create(text, voice=spec["voice"].split(":")[1], speed=spec.get("speed", 1.0), lang="en-us")
+        return wav.astype("float32"), rate
+else:
+    vdir = next(pathlib.Path(a.voices).resolve().glob(f"{spec['voice']}/vits-piper-*"))
+    tts = PiperVoice.load(str(next(vdir.glob("*.onnx"))))
+    # Older voices (e.g. kerstin) know the composed "ç" only; newer piper emits "c" + combining cedilla.
+    if "\u00e7" in tts.config.phoneme_id_map and "\u0327" not in tts.config.phoneme_id_map:
+        raw = tts.phonemize
+        tts.phonemize = lambda text: [list(unicodedata.normalize("NFC", "".join(p))) for p in raw(text)]
+    def say(text):
+        parts = list(tts.synthesize(text, SynthesisConfig(length_scale=1 / spec.get("speed", 1.0))))
+        return np.concatenate([c.audio_float_array for c in parts]).astype("float32"), parts[0].sample_rate
 
 t, audio, caps, rate = 0.25, [], [], None
 for s in spec["scenes"]:
-    parts = list(tts.synthesize(s["say"], SynthesisConfig(length_scale=1 / spec.get("speed", 1.0))))
-    rate = parts[0].sample_rate
-    wav = np.concatenate([c.audio_float_array for c in parts]).astype("float32"); dur = len(wav) / rate
+    wav, rate = say(s["say"]); dur = len(wav) / rate
     s["start"] = 0 if not audio else s_end
     s_end = round(t + dur + 0.35, 3); s["end"] = s_end
     # caption chunks: split at punctuation, then by word count; time them by character share
@@ -49,7 +58,7 @@ for i, wav in audio: voice[i:i + len(wav)] += wav
 sf.write(out / "voice.wav", voice, rate)
 spec.update(duration=duration, captions=caps)
 (out / "spec.json").write_text(json.dumps(spec, ensure_ascii=False), encoding="utf-8")
-shutil.copy(pathlib.Path(__file__).with_name("scene.html"), out / "index.html")
+shutil.copy(pathlib.Path(__file__).with_name(spec.get("template", "scene.html")), out / "index.html")
 for s in spec["scenes"]:
     if s.get("image"): shutil.copy(pathlib.Path(a.assets) / s["image"], out / s["image"])
 (out / "events.json").write_text(json.dumps([{"t": s["start"] + 0.02, "sfx": "pop"} for s in spec["scenes"][1:]]))
