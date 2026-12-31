@@ -1,0 +1,43 @@
+{
+ "id": "andy-nebenkosten-stimme2",
+ "voice": "karlsson-low",
+ "colors": [
+  "#0b1730",
+  "#1e3a8a",
+  "#f59e0b",
+  "#ffffff"
+ ],
+ "footer": "Werbung | eigenes Produkt · Stimme: KI · keine Rechtsberatung",
+ "scenes": [
+  {
+   "image": "andreas.webp",
+   "title": "Nachzahlung bekommen?",
+   "sub": "Erst prüfen.",
+   "say": "Nachzahlung bei den Nebenkosten bekommen? Dann prüf erst die Abrechnung."
+  },
+  {
+   "image": "andreas.webp",
+   "title": "Ich bin Andy",
+   "sub": "Smart Marketing Andreas",
+   "say": "Ich bin Andy, und ich habe dafür den Nebenkosten-Check gemacht."
+  },
+  {
+   "title": "Schritt für Schritt",
+   "sub": "Fristen · Belege\nVerteilerschlüssel\nHeizkosten · Vorauszahlungen",
+   "say": "Du gehst Schritt für Schritt durch Fristen, Belege, Verteilerschlüssel, Heizkosten und Vorauszahlungen."
+  },
+  {
+   "title": "PDF-Arbeitsbuch\n+ Rechner",
+   "sub": "mit Briefentwürfen\n29,00 € inkl. MwSt.",
+   "say": "PDF-Arbeitsbuch und Rechner mit Briefentwürfen, für neunundzwanzig Euro.",
+   "caption": "PDF-Arbeitsbuch und Rechner mit Briefentwürfen, für 29 Euro."
+  },
+  {
+   "image": "andreas.webp",
+   "title": "Nebenkosten-Check",
+   "sub": "smartmarketingandreas.de\n/nebenkosten-check",
+   "say": "Den Link findest du unter smart marketing andreas punkt D E.",
+   "caption": "Den Link findest du unter smartmarketingandreas.de."
+  }
+ ]
+}
