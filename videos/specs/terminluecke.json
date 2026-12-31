@@ -1,0 +1,39 @@
+{
+ "id": "terminluecken-fueller",
+ "voice": "kerstin-low",
+ "colors": [
+  "#24101f",
+  "#4a1d42",
+  "#d9925b",
+  "#fbf3ea"
+ ],
+ "footer": "Werbung | eigenes Produkt · KI-Stimme · keine Buchungsgarantie",
+ "scenes": [
+  {
+   "calendar": "11:00",
+   "title": "Absage um 9 –\nTermin um 11?",
+   "say": "Absage um neun Uhr für elf Uhr?"
+  },
+  {
+   "title": "Poste den freien Termin sofort",
+   "sub": "in deiner Story",
+   "say": "Poste den freien Termin sofort in deiner Story."
+  },
+  {
+   "title": "Uhrzeit\nBehandlung\nBuchungssatz",
+   "sub": "Kurz. Freundlich.\nOhne Rabattdruck.",
+   "say": "Mit Uhrzeit, Behandlung und klarem Buchungssatz. Kurz, freundlich, ohne Rabattdruck."
+  },
+  {
+   "title": "„Heute 11 Uhr frei:\nGel-Maniküre.\nSchreib mir kurz Ja.“",
+   "big": 62,
+   "sub": "Dein Story-Satz",
+   "say": "Zum Beispiel: Heute elf Uhr frei, Gel-Maniküre. Schreib mir kurz Ja."
+  },
+  {
+   "title": "Terminlücken-Füller",
+   "sub": "Vorlagen + 7-Tage-Plan\n40 Seiten · 29 €\nLink folgt",
+   "say": "Fertige Vorlagen findest du im Terminlücken-Füller. Der Link folgt."
+  }
+ ]
+}
