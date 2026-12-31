@@ -2,7 +2,7 @@
 """Build one video from videos/specs/<name>.json: local TTS -> mix -> 9:16 MP4.
 Usage: build.py <spec.json> --engine <explainer-video checkout> --voices <dir> --out <dir>
 """
-import argparse, json, pathlib, re, shutil, subprocess, sys
+import argparse, json, pathlib, re, shutil, subprocess, sys, unicodedata
 import numpy as np, soundfile as sf
 from piper import PiperVoice, SynthesisConfig
 
@@ -17,6 +17,10 @@ engine = pathlib.Path(a.engine).resolve()
 
 vdir = next(pathlib.Path(a.voices).resolve().glob(f"{spec['voice']}/vits-piper-*"))
 tts = PiperVoice.load(str(next(vdir.glob("*.onnx"))))
+# Older voices (e.g. kerstin) know the composed "ç" only; newer piper emits "c" + combining cedilla.
+if "\u00e7" in tts.config.phoneme_id_map and "\u0327" not in tts.config.phoneme_id_map:
+    raw = tts.phonemize
+    tts.phonemize = lambda text: [list(unicodedata.normalize("NFC", "".join(p))) for p in raw(text)]
 
 t, audio, caps, rate = 0.25, [], [], None
 for s in spec["scenes"]:
